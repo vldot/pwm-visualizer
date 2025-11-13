@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="PWM Pulse Visualizer - Visualize pulse signals with adjustable frequency, pulse width, and amplitude">
+    <meta name="theme-color" content="#FFFFFF">
+    <title>PWM Pulse Visualizer</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="icon" type="image/png" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>PWM Pulse Visualizer</h1>
+            <p class="subtitle">Real-time pulse signal simulation</p>
+        </header>
+
+        <main>
+            <!-- Canvas for visualization -->
+            <div class="canvas-container">
+                <canvas id="pulseCanvas"></canvas>
+            </div>
+
+            <!-- Control Panel -->
+            <div class="controls">
+                <div class="control-group">
+                    <label for="frequency">
+                        <span class="control-label">Frequency</span>
+                        <span class="control-value" id="frequencyValue">1 Hz</span>
+                    </label>
+                    <input
+                        type="range"
+                        id="frequency"
+                        min="0.1"
+                        max="100"
+                        step="0.1"
+                        value="1"
+                    >
+                    <div class="range-labels">
+                        <span>0.1 Hz</span>
+                        <span>100 Hz</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label class="control-label">Pulse Width Input Mode</label>
+                    <div class="toggle-switch">
+                        <input type="radio" id="modePercent" name="pulseWidthMode" value="percent" checked>
+                        <label for="modePercent" class="toggle-option">Duty Cycle %</label>
+ 
+                        <input type="radio" id="modeTime" name="pulseWidthMode" value="time">
+                        <label for="modeTime" class="toggle-option">Absolute Time</label>
+                    </div>
+                </div>
+ 
+                <!-- Duty Cycle % Mode -->
+                <div class="control-group" id="percentModeControls">
+                    <label for="pulseWidth">
+                        <span class="control-label">Duty Cycle</span>
+                        <span class="control-value" id="pulseWidthValue">50%</span>
+                    </label>
+                    <input
+                        type="range"
+                        id="pulseWidth"
+                        min="1"
+                        max="99"
+                        step="1"
+                        value="50"
+                    >
+                    <div class="range-labels">
+                        <span>1%</span>
+                        <span>99%</span>
+                    </div>
+                </div>
+ 
+                <!-- Absolute Time Mode -->
+                <div class="control-group" id="timeModeControls" style="display: none;">
+                    <label for="pulseWidthTime">
+                        <span class="control-label">Pulse Width</span>
+                        <span class="control-value" id="pulseWidthTimeValue">500 ms</span>
+                    </label>
+                    <div class="time-input-row">
+                        <input
+                            type="number"
+                            id="pulseWidthTime"
+                            min="0.1"
+                            step="0.1"
+                            value="500"
+                            class="time-input"
+                        >
+                        <select id="timeUnit" class="time-unit-select">
+                            <option value="us">μs</option>
+                            <option value="ms" selected>ms</option>
+                        </select>
+                    </div>
+                    <div class="info-text">Max: <span id="maxPulseWidth">1000 ms</span> (based on frequency)</div>
+                </div>
+
+                <div class="control-group">
+                    <label for="amplitude">
+                        <span class="control-label">Amplitude</span>
+                        <span class="control-value" id="amplitudeValue">5 V</span>
+                    </label>
+                    <input
+                        type="range"
+                        id="amplitude"
+                        min="1"
+                        max="12"
+                        step="0.5"
+                        value="5"
+                    >
+                    <div class="range-labels">
+                        <span>1 V</span>
+                        <span>12 V</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label for="timeScale">
+                        <span class="control-label">Time Scale</span>
+                        <span class="control-value" id="timeScaleValue">1x</span>
+                    </label>
+                    <input
+                        type="range"
+                        id="timeScale"
+                        min="0.5"
+                        max="10"
+                        step="0.5"
+                        value="1"
+                    >
+                    <div class="range-labels">
+                        <span>0.5x</span>
+                        <span>10x</span>
+                    </div>
+                </div>
+            
+                <div class="control-group">
+                    <label class="control-label">Pulse Mode</label>
+                    <div class="toggle-switch">
+                        <input type="radio" id="unipolar" name="pulseMode" value="unipolar" checked>
+                        <label for="unipolar" class="toggle-option">Unipolar (0 to +V)</label>
+ 
+                        <input type="radio" id="biphasic" name="pulseMode" value="biphasic">
+                        <label for="biphasic" class="toggle-option">Biphasic (-V to +V)</label>
+                    </div>
+                </div>
+
+                <button id="resetBtn" class="reset-btn">Reset to Defaults</button>
+            </div>
+
+            <!-- Info Panel -->
+            <div class="info-panel">
+                <h3>Signal Information</h3>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <span class="info-label">Period:</span>
+                        <span class="info-value" id="periodValue">1000 ms</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">High Time:</span>
+                        <span class="info-value" id="highTimeValue">500 ms</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Low Time:</span>
+                        <span class="info-value" id="lowTimeValue">500 ms</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Average Voltage:</span>
+                        <span class="info-value" id="avgVoltageValue">2.5 V</span>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>
+                <span id="offlineIndicator" class="offline-indicator">●</span>
+                PWA enabled - Works offline
+            </p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        // Register service worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('service-worker.js')
+                    .then(registration => {
+                        console.log('Service Worker registered:', registration);
+                    })
+                    .catch(error => {
+                        console.log('Service Worker registration failed:', error);
+                    });
+            });
+
+            // Update offline indicator
+            const offlineIndicator = document.getElementById('offlineIndicator');
+
+            const updateOnlineStatus = () => {
+                if (navigator.onLine) {
+                    offlineIndicator.classList.remove('offline');
+                    offlineIndicator.classList.add('online');
+                } else {
+                    offlineIndicator.classList.remove('online');
+                    offlineIndicator.classList.add('offline');
+                }
+            };
+
+            window.addEventListener('online', updateOnlineStatus);
+            window.addEventListener('offline', updateOnlineStatus);
+            updateOnlineStatus();
+        }
+    </script>
+</body>
+</html>
